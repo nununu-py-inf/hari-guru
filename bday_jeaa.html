@@ -271,7 +271,7 @@ const CONFIG = {
   tanggal: "17 Desember",      // dipakai juga untuk menghitung "maaf telat N hari"
   bulanLahir: 11, hariLahir: 17, // Desember = 11 (Januari = 0)
   foto: "",                    // mis. "jea.jpg" → fotonya tampil di tengah karangan bunga. Kosongkan kalau tidak ada.
-  musik: { youtube: "", file: "" }, // isi salah satu; kosong = piano lembut bawaan
+  musik: { youtube: "", file: "" }, // isi salah satu; kosong = Happy Birthday kotak musik bawaan
   tanda: "— salam hangat",
   surat:
 `{{nama}},
@@ -445,35 +445,55 @@ function mtof(m){return 440*Math.pow(2,(m-69)/12)}
 function makeIR(ctx,sec,decay){const n=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b}
 function startGenerative(){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw 0;
-  ac=new AC();master=ac.createGain();master.gain.value=0;
-  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4200;
-  const dry=ac.createGain();dry.gain.value=.75;const wet=ac.createGain();wet.gain.value=.6;
-  const conv=ac.createConvolver();conv.buffer=makeIR(ac,3.6,2.3);
+  ac=new AC();master=ac.createGain();
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;
+  const dry=ac.createGain();dry.gain.value=.8;const wet=ac.createGain();wet.gain.value=.4;
+  const conv=ac.createConvolver();conv.buffer=makeIR(ac,2.8,2.5);
   master.connect(lp);lp.connect(dry);dry.connect(ac.destination);lp.connect(conv);conv.connect(wet);wet.connect(ac.destination);
-  master.gain.linearRampToValueAtTime(.5,ac.currentTime+3);
+  master.gain.setValueAtTime(0,ac.currentTime);
+  master.gain.linearRampToValueAtTime(.5,ac.currentTime+.8);
+
   const note=(m,t,v,d)=>{
     const f=mtof(m),g=ac.createGain();g.connect(master);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+d);
-    [[f,1],[f*2.76,.14],[f*5.4,.05]].forEach(p=>{const o=ac.createOscillator(),pg=ac.createGain();o.type='sine';o.frequency.value=p[0];pg.gain.value=p[1];o.connect(pg);pg.connect(g);o.start(t);o.stop(t+d+.1)});
+    [[1,1],[2,.25],[3,.08]].forEach(p=>{const o=ac.createOscillator(),pg=ac.createGain();o.type='sine';o.frequency.value=f*p[0];pg.gain.value=p[1];o.connect(pg);pg.connect(g);o.start(t);o.stop(t+d+.1)});
   };
   noteFn=note;
-  const chords=[[55,59,62],[52,55,59],[48,52,55],[50,54,57]];   // G  Em  C  D  (waltz 3/4)
-  const pent=[79,81,83,86,88,91];
-  let step=0,mi=2;const E=.36;
-  const tick=()=>{
-    if(!ac)return;
-    const t=ac.currentTime+.06,bar=Math.floor(step/6)%4,k=step%6,ch=chords[bar];
-    if(k===0){note(ch[0]-12,t,.2,3.4)}
-    const arp={1:0,2:1,4:2,5:1};
-    if(arp[k]!==undefined)note(ch[arp[k]]+12,t,.1,1.8);
-    if((k===0||k===2||k===4)&&Math.random()<.7){mi=Math.max(0,Math.min(pent.length-1,mi+[-2,-1,-1,0,1,1,2][Math.floor(Math.random()*7)]));note(pent[mi],t+.02,.13,2.6)}
-    step++;setTimeout(tick,E*1000);
+
+  // melodi Happy Birthday: [nada, panjang dalam ketukan]
+  const melody=[
+    [74,.75],[74,.25],[76,1],[74,1],[79,1],[78,2],
+    [74,.75],[74,.25],[76,1],[74,1],[81,1],[79,2],
+    [74,.75],[74,.25],[86,1],[83,1],[79,1],[78,1],[76,1],
+    [84,.75],[84,.25],[83,1],[79,1],[81,1],[79,3]
+  ];
+  // iringan: [bass, nada akor, nada akor] per birama
+  const G=[43,59,62],D=[50,54,60],C=[48,55,64];
+  const bars=[G,D,D,G,G,C,G,G];
+  const BEAT=.56;
+  let next=ac.currentTime+.1,round=0;
+
+  const play=()=>{
+    const oct=round%2?12:0; // putaran genap dimainkan satu oktaf lebih tinggi
+    let t=next;
+    melody.forEach(([m,len])=>{
+      note(m+oct,t,oct?.11:.18,Math.max(1.2,len*BEAT*2.2));
+      t+=len*BEAT;
+    });
+    bars.forEach((c,i)=>{
+      const s=next+(1+i*3)*BEAT; // +1 karena lagu diawali nada gantung
+      note(c[0],s,.16,2.2);
+      [1,2].forEach(k=>{note(c[1],s+k*BEAT,.05,1);note(c[2],s+k*BEAT,.05,1)});
+    });
+    next+=28*BEAT; // panjang lagu + jeda sebentar
+    round++;
+    setTimeout(play,(next-ac.currentTime-.3)*1000);
   };
-  tick();
+  play();
 }
 function chimeUp(){
   if(!noteFn||!ac||!audioOn)return;
-  const t=ac.currentTime+.05;[79,83,86,91,95].forEach((m,i)=>noteFn(m,t+i*.1,.16,2.4));
+  const t=ac.currentTime+.05;[79,83,86,91,95].forEach((m,i)=>noteFn(m,t+i*.1,.12,2));
 }
 function loadYT(id){
   const box=$('ytbox');box.hidden=false;
@@ -532,7 +552,7 @@ $('start').addEventListener('click',e=>{
     ${pe(64,262,52,0)}${pe(336,262,52,1)}${pe(106,190,40,2)}${pe(296,190,40,3)}${pe(142,132,36,1)}${pe(258,132,36,0)}
     ${pe(80,348,38,3)}${pe(320,348,38,2)}
     ${cand(184,d[0])}${cand(216,d[1])}
-    ${flame(184,64,'f1')}${flame(216,64,'f2')}${smoke(184,56,'s1')}${smoke(216,56,'s2')}
+    ${flame(184,64,'f1')}${flame(216,64,'f2')}${smoke(184,56,'sm1')}${smoke(216,56,'sm2')}
     ${[[40,100,12],[352,120,14],[60,210,10],[340,200,11],[300,40,9],[96,50,9]].map((s,i)=>`<use href="#star4" x="${s[0]}" y="${s[1]}" width="${s[2]*1.6}" height="${s[2]*1.6}" style="color:#e6c878;animation:tw ${2+i*.4}s ease-in-out infinite;animation-delay:-${i*.5}s;transform-box:fill-box;transform-origin:center"/>`).join('')}
   </svg>`;
 })();
@@ -540,11 +560,11 @@ let blown=false;
 function blow(){
   if(blown){ // nyalakan lagi
     blown=false;['f1','f2'].forEach(id=>document.querySelector('#'+id+' .flame').classList.remove('off'));
-    ['s1','s2'].forEach(id=>$(id).classList.remove('on'));
+    ['sm1','sm2'].forEach(id=>$(id).classList.remove('on'));
     $('wishmsg').textContent='';$('blow').textContent='Tiup lilin 💨';return;
   }
   blown=true;
-  ['f1','f2'].forEach((id,i)=>setTimeout(()=>{document.querySelector('#'+id+' .flame').classList.add('off');const s=$('s'+(i+1));s.classList.remove('on');void s.getBoundingClientRect();s.classList.add('on')},i*260));
+  ['f1','f2'].forEach((id,i)=>setTimeout(()=>{document.querySelector('#'+id+' .flame').classList.add('off');const s=$('sm'+(i+1));s.classList.remove('on');void s.getBoundingClientRect();s.classList.add('on')},i*260));
   setTimeout(()=>{
     $('wishmsg').textContent=`Semoga semua doamu terkabul, ${NAMA} ✨`;
     $('blow').textContent='Nyalakan lagi 🕯️';
