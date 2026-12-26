@@ -276,7 +276,7 @@ const CONFIG = {
   surat:
 `{{nama}},
 
-Selamat ulang tahun yang ke-27! 
+Selamat ulang tahun yang ke-27! {{telat}}
 
 Kita memang belum lama kenal, tapi dari obrolan-obrolan singkat kita, aku sudah bisa merasakan bahwa kamu orang yang hangat dan menyenangkan. Kesan pertama yang baik itu tidak selalu mudah didapat, dan kamu memberikannya dengan begitu natural.
 
@@ -386,9 +386,9 @@ function daysLate(){
   return Math.round((t-b)/864e5);
 }
 const dl=daysLate();
-#const lateLine=dl===0?'Hari ini adalah harimu! 🎉':(dl>0&&dl<=90?`Maaf telat ${dl} hari, tapi doanya tetap tulus 🤍`:'');
+const lateLine=dl===0?'Hari ini adalah harimu! 🎉':(dl>0&&dl<=90?`Ucapannya sedikit banyak cukup terlambat, tapi doanya tetap tulus 🤍`:'');
 $('late').textContent=lateLine;
-#const lateSentence=dl>0&&dl<=90?`Maaf ya kalau ucapanku sedikit terlambat. Semoga tetap bisa menambah senyum di harimu.`:'';
+const lateSentence=dl>0&&dl<=90?`Semoga tetap bisa menambah senyum di harimu.`:'';
 
 /* ================= latar: debu emas, kupu-kupu, kelopak ================= */
 for(let i=0;i<22;i++){const d=document.createElement('i');d.className='dust';d.style.cssText=`left:${rnd(0,100).toFixed(0)}%;--dx:${rnd(-60,60).toFixed(0)}px;animation-duration:${rnd(10,20).toFixed(0)}s;animation-delay:${(-rnd(0,18)).toFixed(0)}s;width:${rnd(2,5).toFixed(0)}px;height:${rnd(2,5).toFixed(0)}px`;document.body.appendChild(d)}
